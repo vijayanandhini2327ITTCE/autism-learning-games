@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fun Learning Games for Kids</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #ff9a9e, #fecfef, #fecfef);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        #main-menu, .game-container {
+            text-align: center;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            color: #ff6b6b;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+        }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .game-btn {
+            padding: 15px;
+            background: #4ecdc4;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .game-btn:hover {
+            background: #45b7aa;
+        }
+
+        #back-btn {
+            padding: 10px 20px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 20px;
+            display: none;
+        }
+
+        #back-btn:hover {
+            background: #ff5252;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Game-specific styles */
+        .game-board {
+            display: grid;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        /* Fixed Memory Card Styles (Full 3D Flip) */
+        .card {
+            width: 80px;
+            height: 80px;
+            background: #87ceeb;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            cursor: pointer;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            position: relative;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            background: #32cd32;
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-front {
+            background-color: #87ceeb;
+            font-size: 50px;
+            color: #fff;
+        }
+
+        .card-back {
+            background-color: #fff;
+            transform: rotateY(180deg);
+            font-size: 50px;
+        }
+
+        .shape, .item {
+            width: 80px;
+            height: 80px;
+            background: #87ceeb;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 30px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .shape.matched, .item.matched { background: #32cd32; }
+        .item.draggable { cursor: move; }
+
+        .drop-zone {
+            width: 80px;
+            height: 80px;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 5px;
+        }
+
+        .drop-zone.valid { border-color: #32cd32; }
+        .drop-zone.invalid { border-color: #ff6b6b; }
+
+        #message, .feedback {
+            font-size: 1.2em;
+            color: #32cd32;
+            margin: 10px 0;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            font-size: 1.5em;
+            border: 2px solid #4ecdc4;
+            border-radius: 5px;
+            text-align: center;
+            margin: 10px;
+        }
+
+        .option-btn {
+            padding: 15px 20px;
+            margin: 5px;
+            background: #ffd93d;
+            color: #333;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.5em;
+            cursor: pointer;
+        }
+
+        .option-btn:hover { background: #ffc107; }
+        .option-btn.correct { background: #32cd32; color: white; }
+        .option-btn.incorrect { background: #ff6b6b; color: white; }
+
+        .progress {
+            width: 100%;
+            height: 20px;
+            background: #eee;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #4ecdc4;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Confetti Styles */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+    <div id="main-menu">
+        <h1>🌟 Fun Learning Games! 🌟</h1>
+        <p>Pick a game to play and learn with fun!</p>
+        <div class="menu-grid">
+            <button class="game-btn" onclick="loadGame('memory')">🧠 Memory Match</button>
+            <button class="game-btn" onclick="loadGame('shapes')">🔺 Shape Sorter</button>
+            <button class="game-btn" onclick="loadGame('colors')">🌈 Color Picker</button>
+            <button class="game-btn" onclick="loadGame('counting')">🍎 Count Fruits</button>
+            <button class="game-btn" onclick="loadGame('letters')">📝 Letter Match</button>
+            <button class="game-btn" onclick="loadGame('numbers')">🔢 Number Order</button>
+            <button class="game-btn" onclick="loadGame('emotions')">😊 Emotion Faces</button>
+            <button class="game-btn" onclick="loadGame('puzzle')">🧩 Simple Puzzle</button>
+            <button class="game-btn" onclick="loadGame('patterns')">🎵 Pattern Repeat</button>
+            <button class="game-btn" onclick="loadGame('sizes')">📏 Size Sort</button>
+            <button class="game-btn" onclick="loadGame('quiz')">❓ Fun Quiz</button>
+        </div>
+    </div>
+
+    <div id="game-area" class="hidden">
+        <div id="game-container"></div>
+        <button id="back-btn" onclick="showMenu()">🏠 Back to Menu</button>
+    </div>
+
+    <script>
+        let currentGame = '';
+        let currentCorrectColor = 'red';
+        let currentTargetShape = '🔵';
+        let currentCorrectCount = 3;
+        let currentCorrectLetter = 'A';
+        let currentCorrectEmotion = 'happy';
+        let currentQuizCorrect = 'yes';
+        let confettiCanvas, confettiCtx;
+
+        // Confetti Function
+        function showConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            confettiCanvas = canvas;
+            confettiCtx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#ff6b6b', '#4ecdc4', '#ffd93d', '#32cd32', '#ff9a9e'];
+            const confetti = [];
+            for (let i = 0; i < 100; i++) {
+                confetti.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    r: Math.random() * 4 + 2,
+                    d: Math.random() * 10 + 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.random() * 10 - 5,
+                    tiltAngle: 0
+                });
+            }
+
+            function animate() {
+                confettiCtx.clearRect(0, 0, canvas.width, canvas.height);
+                confetti.forEach((c, i) => {
+                    c.tiltAngle += 0.1;
+                    c.y += c.d;
+                    c.tilt = Math.sin(c.tiltAngle) * 15;
+
+                    if (c.y > canvas.height) {
+                        c.y = -10;
+                        c.x = Math.random() * canvas.width;
+                    }
+
+                    confettiCtx.beginPath();
+                    confettiCtx.lineWidth = c.r;
+                    confettiCtx.strokeStyle = c.color;
+                    confettiCtx.moveTo(c.x + c.tilt + c.r / 4, c.y);
+                    confettiCtx.lineTo(c.x + c.tilt, c.y + c.tilt + c.r / 4);
+                    confettiCtx.stroke();
+                });
+
+                if (confetti.some(c => c.y < canvas.height + 100)) {
+                    requestAnimationFrame(animate);
+                } else {
+                    canvas.style.display = 'none';
+                }
+            }
+
+            canvas.style.display = 'block';
+            animate();
+        }
+
+        function showMenu() {
+            document.getElementById('main-menu').classList.remove('hidden');
+            document.getElementById('game-area').classList.add('hidden');
+            document.getElementById('confetti-canvas').style.display = 'none';
+        }
+
+        function loadGame(gameId) {
+            currentGame = gameId;
+            document.getElementById('main-menu').classList.add('hidden');
+            document.getElementById('game-area').classList.remove('hidden');
+            document.getElementById('back-btn').style.display = 'block';
+            document.getElementById('confetti-canvas').style.display = 'none';
+            const container = document.getElementById('game-container');
+            container.innerHTML = '';
+            switch(gameId) {
+                case 'memory': initMemory(); break;
+                case 'shapes': initShapes(); break;
+                case 'colors': initColors(); break;
+                case 'counting': initCounting(); break;
+                case 'letters': initLetters(); break;
+                case 'numbers': initNumbers(); break;
+                case 'emotions': initEmotions(); break;
+                case 'puzzle': initPuzzle(); break;
+                case 'patterns': initPatterns(); break;
+                case 'sizes': initSizes(); break;
+                case 'quiz': initQuiz(); break;
+            }
+        }
+
+        // Game 1: Memory Match (Fixed: Full 3D Flip Setup)
+        let memoryCards = [
+            { name: '🐶', id: 1 }, { name: '🐱', id: 2 }, { name: '🐰', id: 3 }, { name: '🦊', id: 4 }
+        ];
+        let flippedCards = [], matchedPairs = 0;
+
+        function initMemory() {
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🧠 Memory Match</h2>
+                <div id="memory-board" class="game-board" style="grid-template-columns: repeat(4, 80px);"></div>
+                <div id="memory-message" class="feedback"></div>
+                <button onclick="restartMemory()">Play Again</button>
+            `;
+            restartMemory();
+        }
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function restartMemory() {
+            const board = document.getElementById('memory-board');
+            board.innerHTML = '';
+            let cards = [...memoryCards, ...memoryCards];
+            shuffle(cards);
+            cards.forEach(animal => {
+                const card = document.createElement('div');
+                card.className = 'card'; // No 'flipped' by default
+                card.dataset.id = animal.id;
+
+                const front = document.createElement('div');
+                front.className = 'card-front';
+                front.textContent = '?';
+
+                const back = document.createElement('div');
+                back.className = 'card-back';
+                back.textContent = animal.name;
+
+                card.appendChild(front);
+                card.appendChild(back);
+
+                card.addEventListener('click', () => flipCard(card));
+                board.appendChild(card);
+            });
+            flippedCards = []; matchedPairs = 0;
+            document.getElementById('memory-message').textContent = '';
+        }
+
+        function flipCard(card) {
+            if (flippedCards.length < 2 && !card.classList.contains('flipped') && !card.classList.contains('matched')) {
+                card.classList.add('flipped');
+                flippedCards.push(card);
+                if (flippedCards.length === 2) {
+                    setTimeout(checkMatch, 500); // Small delay for smooth flip
+                }
+            }
+        }
+
+        function checkMatch() {
+            const [c1, c2] = flippedCards;
+            if (c1.dataset.id === c2.dataset.id) {
+                c1.classList.add('matched');
+                c2.classList.add('matched');
+                matchedPairs++;
+                if (matchedPairs === 4) {
+                    document.getElementById('memory-message').textContent = 'Yay! All matched!';
+                    showConfetti();
+                }
+                flippedCards = [];
+            } else {
+                setTimeout(() => {
+                    c1.classList.remove('flipped');
+                    c2.classList.remove('flipped');
+                    flippedCards = [];
+                }, 1000);
+            }
+        }
+
+        // Game 2: Shape Sorter
+        function initShapes() {
+            showShapeQuestion();
+        }
+
+        function showShapeQuestion() {
+            const shapes = ['🔵', '🔴', '🟡', '🔺', '⬜'];
+            currentTargetShape = shapes[Math.floor(Math.random() * shapes.length)];
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🔺 Shape Sorter</h2>
+                <div class="game-board" style="grid-template-columns: repeat(2, 1fr);">
+                    <div>Match: <span style="font-size: 50px;">${currentTargetShape}</span></div>
+                    <div id="shape-board" class="game-board" style="grid-template-columns: repeat(3, 80px);"></div>
+                </div>
+                <div id="shape-message" class="feedback"></div>
+                <button onclick="showShapeQuestion()">Next Round</button>
+            `;
+            const board = document.getElementById('shape-board');
+            shapes.forEach(shape => {
+                const div = document.createElement('div');
+                div.className = 'shape';
+                div.textContent = shape;
+                div.addEventListener('click', () => checkShape(shape));
+                board.appendChild(div);
+            });
+        }
+
+        function checkShape(shape) {
+            const msg = document.getElementById('shape-message');
+            if (shape === currentTargetShape) {
+                msg.textContent = 'Great! Correct shape!';
+                event.target.classList.add('matched');
+                showConfetti();
+                setTimeout(showShapeQuestion, 1500);
+            } else {
+                msg.textContent = 'Try again!';
+            }
+        }
+
+        // Game 3: Color Picker
+        function initColors() {
+            showColorQuestion();
+        }
+
+        function showColorQuestion() {
+            const colors = ['🔴', '🔵', '🟡'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            const colorNames = { '🔴': 'red', '🔵': 'blue', '🟡': 'yellow' };
+            currentCorrectColor = colorNames[randomColor];
+            const wrongOption = colorNames[colors[(colors.indexOf(randomColor) + 1) % colors.length]];
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🌈 Color Picker</h2>
+                <p>What color is this? <span style="font-size: 50px;">${randomColor}</span></p>
+                <div class="game-board" style="grid-template-columns: repeat(2, 1fr);">
+                    <button class="option-btn" onclick="checkColor('${currentCorrectColor}')">${currentCorrectColor.charAt(0).toUpperCase() + currentCorrectColor.slice(1)}</button>
+                    <button class="option-btn" onclick="checkColor('${wrongOption}')">${wrongOption.charAt(0).toUpperCase() + wrongOption.slice(1)}</button>
+                </div>
+                <div id="color-message" class="feedback"></div>
+                <button onclick="showColorQuestion()">Next Color</button>
+            `;
+        }
+
+        function checkColor(choice) {
+            const msg = document.getElementById('color-message');
+            const btn = event.target;
+            if (choice === currentCorrectColor) {
+                btn.classList.add('correct');
+                btn.textContent = 'Correct!';
+                msg.textContent = 'Yay! Right color!';
+                showConfetti();
+                setTimeout(() => {
+                    btn.classList.remove('correct', 'incorrect');
+                    showColorQuestion();
+                }, 1500);
+            } else {
+                btn.classList.add('incorrect');
+                btn.textContent = 'Try Again';
+                msg.textContent = 'Oops! Try next time.';
+                setTimeout(() => {
+                    btn.classList.remove('correct', 'incorrect');
+                    btn.textContent = btn.innerText.replace('Try Again', btn.innerText.split(' ')[0]) || btn.innerText;
+                }, 1500);
+            }
+        }
+
+        // Game 4: Counting Fruits
+        function initCounting() {
+            showCountQuestion();
+        }
+
+        function showCountQuestion() {
+            const fruits = ['🍎', '🍌', '🍊'];
+            const randomFruit = fruits[Math.floor(Math.random() * fruits.length)];
+            const counts = [1, 2, 3, 4];
+            currentCorrectCount = counts[Math.floor(Math.random() * counts.length)];
+            const fruitStr = randomFruit.repeat(currentCorrectCount);
+            const fruitName = randomFruit === '🍎' ? 'apples' : randomFruit === '🍌' ? 'bananas' : 'oranges';
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🍎 Count Fruits</h2>
+                <div style="font-size: 50px;">${fruitStr}</div>
+                <p>How many ${fruitName}?</p>
+                <input type="text" id="count-input" placeholder="Type number">
+                <button onclick="checkCount()">Check</button>
+                <div id="count-message" class="feedback"></div>
+                <button onclick="showCountQuestion()">Next</button>
+            `;
+        }
+
+        function checkCount() {
+            const input = document.getElementById('count-input').value;
+            const msg = document.getElementById('count-message');
+            if (parseInt(input) === currentCorrectCount) {
+                msg.textContent = 'Super! Correct count!';
+                showConfetti();
+                setTimeout(showCountQuestion, 1500);
+            } else {
+                msg.textContent = 'Keep trying!';
+            }
+        }
+
+        // Game 5: Letter Match
+        function initLetters() {
+            showLetterQuestion();
+        }
+
+        function showLetterQuestion() {
+            const letters = ['A', 'B', 'C', 'D'];
+            currentCorrectLetter = letters[Math.floor(Math.random() * letters.length)];
+            const options = letters.filter(l => l !== currentCorrectLetter).slice(0, 2);
+            const shuffled = [currentCorrectLetter, ...options].sort(() => Math.random() - 0.5);
+            let html = `
+                <h2>📝 Letter Match</h2>
+                <p>Find the letter: <span style="font-size: 50px;">${currentCorrectLetter}</span></p>
+                <div class="game-board" style="grid-template-columns: repeat(3, 80px);">
+            `;
+            shuffled.forEach(l => {
+                html += `<div class="item" onclick="checkLetter('${l}')">${l}</div>`;
+            });
+            html += `
+                </div>
+                <div id="letter-message" class="feedback"></div>
+                <button onclick="showLetterQuestion()">Next Letter</button>
+            `;
+            document.getElementById('game-container').innerHTML = html;
+        }
+
+        function checkLetter(choice) {
+            const msg = document.getElementById('letter-message');
+            const item = event.target;
+            if (choice === currentCorrectLetter) {
+                item.classList.add('matched');
+                msg.textContent = 'Yes! Good match!';
+                showConfetti();
+                setTimeout(showLetterQuestion, 1500);
+            } else {
+                msg.textContent = 'Not quite, try again!';
+            }
+        }
+
+        // Game 6: Number Order (Fixed: Randomize positions, click in ascending order)
+        function initNumbers() {
+            numSequence = [1, 2, 3, 4]; // Fixed ascending sequence
+            currentNumIndex = 0;
+            showNumberQuestion();
+        }
+
+        let numSequence = [1, 2, 3, 4], currentNumIndex = 0;
+
+        function showNumberQuestion() {
+            const numbers = [1, 2, 3, 4];
+            shuffle(numbers); // Shuffle for random positions
+            let html = `
+                <h2>🔢 Number Order</h2>
+                <p>Click in order: 1, 2, 3, 4</p>
+                <div class="game-board" style="grid-template-columns: repeat(4, 80px);">
+            `;
+            numbers.forEach(n => { // Display in shuffled positions
+                html += `<div class="item" data-num="${n}" onclick="checkNum(${n})">${n}</div>`;
+            });
+            html += `
+                </div>
+                <div id="num-message" class="feedback"></div>
+                <button onclick="showNumberQuestion()">Next Set</button>
+            `;
+            document.getElementById('game-container').innerHTML = html;
+            document.getElementById('num-message').textContent = '';
+            currentNumIndex = 0; // Reset index
+            document.querySelectorAll('.item').forEach(i => i.classList.remove('matched'));
+        }
+
+        function checkNum(num) {
+            const msg = document.getElementById('num-message');
+            if (num === numSequence[currentNumIndex]) {
+                event.target.classList.add('matched');
+                currentNumIndex++;
+                if (currentNumIndex === numSequence.length) {
+                    msg.textContent = 'Perfect sequence!';
+                    showConfetti();
+                    setTimeout(showNumberQuestion, 1500);
+                }
+            } else {
+                msg.textContent = 'Start from the beginning!';
+                currentNumIndex = 0;
+                document.querySelectorAll('.item').forEach(i => i.classList.remove('matched'));
+            }
+        }
+
+        // Game 7: Emotion Faces
+        function initEmotions() {
+            showEmotionQuestion();
+        }
+
+        function showEmotionQuestion() {
+            const emotions = [{face: '😊', name: 'happy'}, {face: '😢', name: 'sad'}, {face: '😠', name: 'angry'}];
+            const random = emotions[Math.floor(Math.random() * emotions.length)];
+            currentCorrectEmotion = random.name;
+            const wrong = emotions.filter(e => e.name !== random.name)[0].name;
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>😊 Emotion Faces</h2>
+                <p>What emotion? <span style="font-size: 50px;">${random.face}</span></p>
+                <div class="game-board" style="grid-template-columns: repeat(2, 1fr);">
+                    <button class="option-btn" onclick="checkEmotion('${currentCorrectEmotion}')">${currentCorrectEmotion.charAt(0).toUpperCase() + currentCorrectEmotion.slice(1)}</button>
+                    <button class="option-btn" onclick="checkEmotion('${wrong}')">${wrong.charAt(0).toUpperCase() + wrong.slice(1)}</button>
+                </div>
+                <div id="emotion-message" class="feedback"></div>
+                <button onclick="showEmotionQuestion()">Next</button>
+            `;
+        }
+
+        function checkEmotion(choice) {
+            const msg = document.getElementById('emotion-message');
+            const btn = event.target;
+            if (choice === currentCorrectEmotion) {
+                btn.classList.add('correct');
+                msg.textContent = 'Yes! Great job!';
+                showConfetti();
+                setTimeout(() => {
+                    btn.classList.remove('correct', 'incorrect');
+                    showEmotionQuestion();
+                }, 1500);
+            } else {
+                btn.classList.add('incorrect');
+                msg.textContent = 'No, try again!';
+                setTimeout(() => {
+                    btn.classList.remove('correct', 'incorrect');
+                }, 1500);
+            }
+        }
+
+        // Game 8: Simple Puzzle
+        function initPuzzle() {
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🧩 Simple Puzzle</h2>
+                <p>Drag the piece to the spot!</p>
+                <div style="display: flex; justify-content: space-around;">
+                    <div class="drop-zone" id="drop1" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+                    <div class="drop-zone" id="drop2" ondrop="drop(event)" ondragover="allowDrop(event)">?</div>
+                </div>
+                <div draggable="true" ondragstart="drag(event)" class="item" style="margin: 20px;" id="puzzle-piece">🧩</div>
+                <div id="puzzle-message" class="feedback"></div>
+                <button onclick="restartPuzzle()">Reset</button>
+            `;
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+        function drop(ev) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            if (data === 'puzzle-piece' && ev.target.id === 'drop2') {
+                ev.target.appendChild(document.getElementById('puzzle-piece'));
+                ev.target.classList.add('valid');
+                document.getElementById('puzzle-message').textContent = 'Puzzle complete!';
+                showConfetti();
+            } else {
+                ev.target.classList.add('invalid');
+                setTimeout(() => ev.target.classList.remove('invalid'), 1000);
+            }
+        }
+
+        function restartPuzzle() {
+            document.getElementById('puzzle-message').textContent = '';
+            document.querySelectorAll('.drop-zone').forEach(d => {
+                d.classList.remove('valid', 'invalid');
+                if (d.id === 'drop2') d.innerHTML = '?';
+            });
+            const piece = document.getElementById('puzzle-piece');
+            if (piece && piece.parentNode) piece.parentNode.removeChild(piece);
+            const newPiece = document.createElement('div');
+            newPiece.id = 'puzzle-piece';
+            newPiece.draggable = true;
+            newPiece.ondragstart = function(e) { drag(e); };
+            newPiece.className = 'item';
+            newPiece.style.margin = '20px';
+            newPiece.textContent = '🧩';
+            document.getElementById('game-container').appendChild(newPiece);
+        }
+
+        // Game 9: Pattern Repeat
+        function initPatterns() {
+            restartPatterns();
+        }
+
+        let patternIndex = 0, currentPattern = ['🔴', '🟡', '🔴'];
+
+        function checkPattern(color) {
+            if (color === currentPattern[patternIndex]) {
+                event.target.classList.add('matched');
+                patternIndex++;
+                if (patternIndex === currentPattern.length) {
+                    document.getElementById('pattern-message').textContent = 'Pattern matched!';
+                    showConfetti();
+                    setTimeout(restartPatterns, 1500);
+                }
+            } else {
+                document.getElementById('pattern-message').textContent = 'Oops! Start over.';
+                patternIndex = 0;
+                document.querySelectorAll('.item').forEach(i => i.classList.remove('matched'));
+            }
+        }
+
+        function restartPatterns() {
+            const colors = ['🔴', '🟡', '🔵'];
+            currentPattern = [];
+            for (let i = 0; i < 3; i++) {
+                currentPattern.push(colors[Math.floor(Math.random() * colors.length)]);
+            }
+            patternIndex = 0;
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>🎵 Pattern Repeat</h2>
+                <p>Repeat: ${currentPattern.join(' ')}</p>
+                <div id="pattern-board" class="game-board" style="grid-template-columns: repeat(3, 80px);"></div>
+                <div id="pattern-message" class="feedback"></div>
+                <button onclick="restartPatterns()">New Pattern</button>
+            `;
+            const board = document.getElementById('pattern-board');
+            currentPattern.forEach(color => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.textContent = color;
+                div.onclick = () => checkPattern(color);
+                board.appendChild(div);
+            });
+        }
+
+        // Game 10: Size Sort
+        function initSizes() {
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>📏 Size Sort</h2>
+                <p>Drag small to small spot!</p>
+                <div style="display: flex; justify-content: space-around; margin: 20px 0;">
+                    <div>Small: <div class="drop-zone" id="small-drop" ondrop="dropSize(event, 'small')" ondragover="allowDrop(event)"></div></div>
+                    <div>Big: <div class="drop-zone" id="big-drop" ondrop="dropSize(event, 'big')" ondragover="allowDrop(event)"></div></div>
+                </div>
+                <div draggable="true" ondragstart="dragSize(event, 'small')" class="item" style="font-size: 20px; width: 60px; height: 60px;">●</div>
+                <div draggable="true" ondragstart="dragSize(event, 'big')" class="item" style="font-size: 40px; width: 100px; height: 100px;">●</div>
+                <div id="size-message" class="feedback"></div>
+                <button onclick="restartSizes()">Reset</button>
+            `;
+        }
+
+        function dragSize(ev, size) { ev.dataTransfer.setData("text", size); }
+
+        function dropSize(ev, targetSize) {
+            ev.preventDefault();
+            const data = ev.dataTransfer.getData("text");
+            if (data === targetSize) {
+                ev.target.classList.add('valid');
+                ev.target.textContent = data === 'small' ? '●' : '●●';
+                document.getElementById('size-message').textContent = 'Sorted correctly!';
+                showConfetti();
+            } else {
+                ev.target.classList.add('invalid');
+                setTimeout(() => ev.target.classList.remove('invalid'), 1000);
+            }
+        }
+
+        function restartSizes() {
+            document.getElementById('size-message').textContent = '';
+            document.querySelectorAll('.drop-zone').forEach(d => {
+                d.classList.remove('valid', 'invalid');
+                d.innerHTML = '';
+            });
+            location.reload();
+        }
+
+        // Game 11: Fun Quiz
+        function initQuiz() {
+            quizScore = 0;
+            showQuizQuestion();
+        }
+
+        let quizScore = 0;
+
+        function showQuizQuestion() {
+            const questions = [
+                {q: 'Is the sky blue?', correct: 'yes'},
+                {q: 'Do birds fly?', correct: 'yes'},
+                {q: 'Is 2+2=5?', correct: 'no'},
+                {q: 'Do cats meow?', correct: 'yes'},
+                {q: 'Is water wet?', correct: 'yes'}
+            ];
+            const qIndex = quizScore % questions.length;
+            const q = questions[qIndex];
+            currentQuizCorrect = q.correct;
+            const wrong = q.correct === 'yes' ? 'no' : 'yes';
+            const container = document.getElementById('game-container');
+            container.innerHTML = `
+                <h2>❓ Fun Quiz</h2>
+                <p>${q.q} (Yes/No)</p>
+                <div class="game-board" style="grid-template-columns: repeat(2, 1fr);">
+                    <button class="option-btn" onclick="checkQuiz('yes')">Yes</button>
+                    <button class="option-btn" onclick="checkQuiz('no')">No</button>
+                </div>
+                <div class="progress"><div class="progress-bar" id="quiz-progress" style="width: ${((quizScore % 5 + 1) / 5) * 100}%"></div></div>
+                <div id="quiz-message" class="feedback"></div>
+                <button onclick="showQuizQuestion()">Next Question</button>
+            `;
+        }
+
+        function checkQuiz(answer) {
+            const msg = document.getElementById('quiz-message');
+            const btn = event.target;
+            if (answer === currentQuizCorrect) {
+                btn.classList.add('correct');
+                quizScore++;
+                msg.textContent = 'Correct!';
+                showConfetti();
+            } else {
+                btn.classList.add('incorrect');
+                msg.textContent = 'Wrong, but keep going!';
+            }
+            document.getElementById('quiz-progress').style.width = `${((quizScore % 5 + 1) / 5) * 100}%`;
+            setTimeout(() => {
+                btn.classList.remove('correct', 'incorrect');
+                if (quizScore % 5 === 0) {
+                    msg.textContent = `Round done! Score: ${quizScore}/5`;
+                } else {
+                    showQuizQuestion();
+                }
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
